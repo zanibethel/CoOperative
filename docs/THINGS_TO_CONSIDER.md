@@ -178,6 +178,8 @@ Reference: https://cactuscompute.com/blog/whistle
 
 ## 3. Hard AI budget caps with graceful fallback
 
+**Current review (2026-11-30):** Nov 30 scan: 681 routes, 9 changed, 3 missing, 0 new. Continue execution-time provider quotes, atomic maximum-cost reservation, task-wide retry caps, margin and actual-charge reconciliation; production verification not established.
+
 **Status:** Recommend / draft PR #193 incomplete  
 **Added:** 2026-10-05  
 **Last reviewed:** 2026-11-03  
@@ -387,6 +389,8 @@ Reference: https://developers.googleblog.com/en/introducing-embeddinggemma-2/
 
 ## 8. Provider-model registry volatility and benchmark quality
 
+**Current review (2026-11-30):** Nov 30 scan completed 13:01 UTC: 681 routes vs 684 Nov 29; 9 changed, 3 missing, 0 new. Metadata only; verify provider-native terms and bounded fallback tests.
+
 **Status:** Evaluate model routes / monitor provider availability  
 **Added:** 2026-10-23  
 **Last reviewed:** 2026-11-03
@@ -420,6 +424,8 @@ Reference: https://developers.googleblog.com/en/introducing-embeddinggemma-2/
 **2026-11-03 evidence:** The 13:01 UTC scan completed with **653 discovered, 1 new, 20 changed, 2 missing** (Nov 2: 654/0/6/0). Missing OpenRouter `nousresearch/hermes-3-llama-3.1-405b` and `...-70b` were marked not execution-ready; the new `z-ai/glm-5.3-flashx-legal` advertises text/image/video input, tools/structured output, 1,048,576 context and **$0.37/$1.25 per 1M**. Capability flags and prices are catalog metadata, not measured CoOperative correctness/reliability. GPT-OSS 120B and other route prices shifted sharply. **Recommendation:** benchmark candidate with pinned tasks and provider-price checks; no default route or paid fallback. Existing Mistral Large 4 benchmark status remains unverified.
 
 ## 9. Unison effective availability versus registered state
+
+**Current review (2026-11-30):** Nov 30 DB: six registrations, newest heartbeat Oct 15 05:42 UTC. Operational audit remains recommended; verify heartbeat and task claims before local routing.
 
 **Status:** Recommend operational audit  
 **Added:** 2026-10-23  
