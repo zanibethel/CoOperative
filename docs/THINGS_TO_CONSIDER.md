@@ -178,7 +178,7 @@ Reference: https://cactuscompute.com/blog/whistle
 
 ## 3. Hard AI budget caps with graceful fallback
 
-**Current review (2026-11-30):** Nov 30 scan: 681 routes, 9 changed, 3 missing, 0 new. Continue execution-time provider quotes, atomic maximum-cost reservation, task-wide retry caps, margin and actual-charge reconciliation; production verification not established.
+**Current review (2026-12-01):** Dec 1 scan: 681 routes, 6 new, 20 changed, 6 missing; 15 listed updates include pricing fields (DeepSeek, Gemma, Kimi, GPT-OSS and others). Verify native quotes, atomic maximum-cost reservation, task-wide retry caps, margin and actual-charge reconciliation; production verification pending.
 
 **Status:** Recommend / draft PR #193 incomplete  
 **Added:** 2026-10-05  
@@ -389,7 +389,7 @@ Reference: https://developers.googleblog.com/en/introducing-embeddinggemma-2/
 
 ## 8. Provider-model registry volatility and benchmark quality
 
-**Current review (2026-11-30):** Nov 30 scan completed 13:01 UTC: 681 routes vs 684 Nov 29; 9 changed, 3 missing, 0 new. Metadata only; verify provider-native terms and bounded fallback tests.
+**Current review (2026-12-01):** Dec 1 scan 13:01 UTC: 681 routes, 6 new, 20 changed, 6 missing. New floating aliases for Gemini Carbon/Hydrogen/Neon and Kimi Pro, plus Ling 3.2 Air and Step 5; missing Sonnet 4.5 batch and Moondream/Nex routes. Pin resolved versions for evaluations; validate provider-native terms and bounded fallback. Metadata is not an invoice.
 
 **Status:** Evaluate model routes / monitor provider availability  
 **Added:** 2026-10-23  
@@ -425,7 +425,7 @@ Reference: https://developers.googleblog.com/en/introducing-embeddinggemma-2/
 
 ## 9. Unison effective availability versus registered state
 
-**Current review (2026-11-30):** Nov 30 DB: six registrations, newest heartbeat Oct 15 05:42 UTC. Operational audit remains recommended; verify heartbeat and task claims before local routing.
+**Current review (2026-12-01):** Dec 1 DB: six registrations, newest heartbeat Oct 15 05:42 UTC. Operational audit remains recommended; verify heartbeat and task claims before local routing.
 
 **Status:** Recommend operational audit  
 **Added:** 2026-10-23  
