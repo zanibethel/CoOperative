@@ -178,7 +178,7 @@ Reference: https://cactuscompute.com/blog/whistle
 
 ## 3. Hard AI budget caps with graceful fallback
 
-**Current review (2026-12-02):** Dec 2 scan: 674 routes, 4 new, 29 updated, 11 missing; 25 updated entries include pricing fields. AWS Dec 1 announced gated-preview Bedrock Gateway with per-identity hard spending limits and smart routing (https://www.aboutamazon.com/news/aws/aws-re-invent-2026-ai-news-updates). Existing native quote refresh, atomic maximum-cost reservation, task-wide retry caps, margin and reconciliation remain recommended; verify production implementation, no new dependency.
+**Current review (2026-12-03):** Dec 3 scan: 677 routes, 6 new, 32 updated, 4 missing; 18 existing routes with pricing-field changes (58 update events Dec 1–3). Native quote refresh, atomic maximum-cost reservation, task-wide retry caps, margin and reconciliation remain recommended; verify production implementation. Scan ccac1245-121c-4bd0-badd-19b5c733a8ff.
 
 **Status:** Recommend / draft PR #193 incomplete  
 **Added:** 2026-10-05  
@@ -389,7 +389,7 @@ Reference: https://developers.googleblog.com/en/introducing-embeddinggemma-2/
 
 ## 8. Provider-model registry volatility and benchmark quality
 
-**Current review (2026-12-02):** Dec 2 scan 13:01 UTC: 674 routes (-7), 4 new, 29 updated, 11 missing. New Ergo, GLM 5.4, GLM latest and ScaleDown toolcall free; missing includes Gemini 2.5 Flash/Pro and several OpenAI batch routes. GLM latest appears both new and missing; compare full route identity before interpreting retirement. AWS confirms Ergo open weights; benchmark hosted route with capped spending, not local hardware by default. Metadata is not an invoice.
+**Current review (2026-12-03):** Dec 3: new Flint 1.1 free and floating alias; four DeepSeek/GLM TEE routes. Missing Flint 1.0 free, Step 5 preview, Solar Mini4 and Kimi K2 0905. TEE label is not attestation; verify provider isolation, retention, model identity and cost before benchmarking. OpenAI/AWS Dec 2 cyber-model partnership is a candidate for authorized defensive evaluation only (https://openai.com/index/openai-aws-reinvent-2026/). No promotion.
 
 **Status:** Evaluate model routes / monitor provider availability  
 **Added:** 2026-10-23  
@@ -425,7 +425,7 @@ Reference: https://developers.googleblog.com/en/introducing-embeddinggemma-2/
 
 ## 9. Unison effective availability versus registered state
 
-**Current review (2026-12-02):** Dec 2 DB: six registrations, newest heartbeat Oct 15 05:42 UTC (48 days). Operational audit remains recommended; verify heartbeat and task claims before local routing.
+**Current review (2026-12-03):** Dec 3 DB: six registrations, newest heartbeat Oct 15 05:42 UTC (49 days). Verify heartbeat and task claims before local routing; operational audit remains recommended.
 
 **Status:** Recommend operational audit  
 **Added:** 2026-10-23  
