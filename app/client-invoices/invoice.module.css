@@ -9,7 +9,7 @@
 .layout small { display:block; margin-top:.25rem; }
 .editor,.editor label,.details { display:grid; gap:.5rem; }
 .editor { gap:1rem; }
-.editor input,.editor textarea { width:100%; min-width:0; padding:.6rem; border:1px solid var(--line); border-radius:.4rem; color:var(--text); background:var(--bg); min-height:44px; }
+.editor input,.editor textarea,.editor select { width:100%; min-width:0; padding:.6rem; border:1px solid var(--line); border-radius:.4rem; color:var(--text); background:var(--bg); min-height:44px; }
 .editor textarea { resize:vertical; }
 .lines { border:1px solid var(--line); border-radius:.5rem; min-width:0; }
 .line { display:grid; grid-template-columns:minmax(0,3fr) minmax(3rem,1fr) minmax(4.5rem,1.35fr) auto; gap:.55rem; align-items:end; margin-bottom:.85rem; }

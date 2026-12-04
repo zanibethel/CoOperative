@@ -28,3 +28,7 @@ For the `feat/client-invoice-drafts` Vercel Preview only:
 - Redeploy and verify that you can create a link, use a Stripe test card, and see paid status on refresh. Prove a signed sandbox event synchronizes the same record. The route intentionally refuses production, success-page redirects are not accepted as evidence of payment, and a malformed, live, or unrelated event cannot mark a draft paid.
 
 Run `node --test tests/client-invoice*.test.mjs` with modern Node. The clean-up or publication of real invoices requires a separate release and authorization.
+
+## Keep a record without a website Stripe key
+
+Open a saved draft from **Invoices and drafts**, use **Track a Stripe invoice**, and add the number, optional Stripe-hosted URL, mode, and status. Compare the draft total to Stripe before saving. The draft is locked once linked so amounts cannot drift. You can update the invoice record separately, and its number and status appear in the list. Manually recorded statuses are not verified by Stripe. This does not email clients, read Stripe credentials, create payments, or trigger a provider request. The owner can also track a sandbox invoice created outside the app; sandbox links are labeled and kept distinct from live invoice records. The external-record migration requires the draft and sandbox migrations, but no Stripe configuration.
