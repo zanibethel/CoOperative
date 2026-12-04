@@ -44,7 +44,7 @@ Living backlog of external findings, possible upgrades, and solution ideas that 
 
 These are **not approved implementation tasks**. Each item should be re-validated against the current codebase, current provider/docs state, cost, security, and product goals before implementation. Move an item forward only after explicit user approval.
 
-Last reviewed: 2026-11-25
+Last reviewed: 2026-12-04
 
 
 ## November 19, 2026 — Gemini 4 Neon and execution-price drift (existing considerations)
@@ -177,6 +177,8 @@ Reference: https://cactuscompute.com/blog/whistle
 ---
 
 ## 3. Hard AI budget caps with graceful fallback
+
+**Current intelligence review:** 2026-12-04 — Recommend / verification pending. Scan 0ecc06b3-f578-4527-a578-8b6e30fcf015: 36 of 42 updated routes changed pricing metadata (including Ergo and image/video routes); not invoice evidence. Verify native quotes, atomic reservation, margin, bounded fallback and reconciliation in isolated tests.
 
 **Current review (2026-12-03):** Dec 3 scan: 677 routes, 6 new, 32 updated, 4 missing; 18 existing routes with pricing-field changes (58 update events Dec 1–3). Native quote refresh, atomic maximum-cost reservation, task-wide retry caps, margin and reconciliation remain recommended; verify production implementation. Scan ccac1245-121c-4bd0-badd-19b5c733a8ff.
 
@@ -389,6 +391,8 @@ Reference: https://developers.googleblog.com/en/introducing-embeddinggemma-2/
 
 ## 8. Provider-model registry volatility and benchmark quality
 
+**Current intelligence review:** 2026-12-04 — Evaluate. Same scan: 680 discovered, 3 new, 42 updated, 0 missing. New FLUX 3.1 Image, Recraft v2 and MiniMax M4. Benchmark modality-specific quality, licensing and cost per accepted output; no promotion. AWS official Dec 3 update: https://www.aboutamazon.com/news/aws/aws-re-invent-2026-ai-news-updates .
+
 **Current review (2026-12-03):** Dec 3: new Flint 1.1 free and floating alias; four DeepSeek/GLM TEE routes. Missing Flint 1.0 free, Step 5 preview, Solar Mini4 and Kimi K2 0905. TEE label is not attestation; verify provider isolation, retention, model identity and cost before benchmarking. OpenAI/AWS Dec 2 cyber-model partnership is a candidate for authorized defensive evaluation only (https://openai.com/index/openai-aws-reinvent-2026/). No promotion.
 
 **Status:** Evaluate model routes / monitor provider availability  
@@ -424,6 +428,8 @@ Reference: https://developers.googleblog.com/en/introducing-embeddinggemma-2/
 **2026-11-03 evidence:** The 13:01 UTC scan completed with **653 discovered, 1 new, 20 changed, 2 missing** (Nov 2: 654/0/6/0). Missing OpenRouter `nousresearch/hermes-3-llama-3.1-405b` and `...-70b` were marked not execution-ready; the new `z-ai/glm-5.3-flashx-legal` advertises text/image/video input, tools/structured output, 1,048,576 context and **$0.37/$1.25 per 1M**. Capability flags and prices are catalog metadata, not measured CoOperative correctness/reliability. GPT-OSS 120B and other route prices shifted sharply. **Recommendation:** benchmark candidate with pinned tasks and provider-price checks; no default route or paid fallback. Existing Mistral Large 4 benchmark status remains unverified.
 
 ## 9. Unison effective availability versus registered state
+
+**Current intelligence review:** 2026-12-04 — Evaluate / availability unverified. Six nodes, latest heartbeat Oct 15 05:42 UTC. Verify authentication, heartbeat expiry and task claims before assigning workloads.
 
 **Current review (2026-12-03):** Dec 3 DB: six registrations, newest heartbeat Oct 15 05:42 UTC (49 days). Verify heartbeat and task claims before local routing; operational audit remains recommended.
 
