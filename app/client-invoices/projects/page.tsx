@@ -6,6 +6,8 @@ import { clientInvoiceOwner } from "@/lib/client-invoices/server";
 import { dollars,isDraftId } from "@/lib/client-invoices/draft";
 import { costsTable,projectsTable,categories,cadences,period } from "@/lib/client-invoices/projects";
 import { ProjectForm,CostForm,type Project,type Cost } from "./forms";
+import type { CostShare } from "@/lib/client-invoices/allocations";
+import { CostSplitForm } from "./split-form";
 import styles from "../invoice.module.css";
 
 export const dynamic="force-dynamic";
@@ -22,7 +24,7 @@ export default async function ProjectReports({searchParams}:{searchParams:Promis
  const {month,start,end}=period(q.month);
  const [projects,figures]=await Promise.all([
   owner.db.from(projectsTable).select("id,name,planned_cents,cadence,revision").eq("owner_id",owner.id).order("name").limit(500),
-  owner.db.rpc("read_client_project_report",{report_owner:owner.id,report_start:start,report_end:end}).limit(500),
+  owner.db.rpc("read_client_project_report_v2",{report_owner:owner.id,report_start:start,report_end:end}).limit(500),
  ]);
  if(projects.error||figures.error)return <main className="shell"><h1>Project Reports</h1><p>Reports are temporarily unavailable.</p><Link href="/client-invoices">Back to Client Invoices</Link></main>;
  const all=(projects.data??[]) as Project[];
@@ -36,14 +38,22 @@ export default async function ProjectReports({searchParams}:{searchParams:Promis
  let recent=costRows.select("id,description,cost_date,category,amount_cents,excluded,revision")
   .eq("owner_id",owner.id).eq("project_id",current?.id??"00000000-0000-0000-0000-000000000000");
  if(start&&end)recent=recent.gte("cost_date",start).lt("cost_date",end);
- const [costs,selected]=await Promise.all([
+ const sharesFor=(selected_cost:string|null)=>owner.db.rpc("read_client_cost_shares",{
+   report_owner:owner.id,local_project:current?.id,report_start:start,report_end:end,selected_cost,
+ }).limit(500);
+ const [costs,selected,periodShares,editShares]=await Promise.all([
    current?recent.order("cost_date",{ascending:false}).order("id").limit(24):null,
    current&&q.cost?costRows.select("id,description,cost_date,category,amount_cents,excluded,revision")
     .eq("owner_id",owner.id).eq("project_id",current.id).eq("id",q.cost).maybeSingle():null,
+   current?sharesFor(null):null,
+   current&&q.cost?sharesFor(q.cost):null,
  ]);
  if(q.cost&&!selected?.error&&!selected?.data)notFound();
  const today=new Date().toISOString().slice(0,10);
  const recentCosts=(costs?.data??[]) as Cost[];
+ const totalCosts=[...byProject.values()].reduce((sum,r)=>sum+Number(r.cost_cents),0);
+ const allShares=(periodShares?.data??[]) as CostShare[];
+ const sharedIn=allShares.filter(s=>s.target_id===current?.id);
  const activeCost=(selected?.data??undefined) as Cost|undefined;
  return <main className={"shell "+styles.invoicePage}>
   <nav><Link href="/client-invoices">Client Invoices</Link><Link href="/">CoOperative</Link></nav>
@@ -58,6 +68,7 @@ export default async function ProjectReports({searchParams}:{searchParams:Promis
     {month&&<Link href={current?home+"?project="+current.id:home}>All dates</Link>}
   </form>
   <p>{month?"Showing "+month:"Showing all dates"}. Costs use the date you log for the expense. Invoices use the date you first recorded them here (UTC). Paid is the current manually recorded status, not the date cash arrived.</p>
+  <p><strong>Total logged costs across projects: {money(totalCosts)}</strong> · Shared bills are counted once.</p>
   <section className={styles.projectCards} aria-label="Project overview">
    {all.map((p)=>{
     const r=byProject.get(p.id);
@@ -88,10 +99,20 @@ export default async function ProjectReports({searchParams}:{searchParams:Promis
       {selected?.error?<p>Cost unavailable. Try again.</p>:<CostForm key={activeCost?activeCost.id+":"+activeCost.revision:current.id} id={activeCost?.id??randomUUID()} project={current.id} month={month} cost={activeCost} today={today}/>}
       {q.cost&&<p><Link href={base}>Back to adding costs</Link></p>}
       <h3>Recent costs in this period</h3>
-      {costs?.error?<p>Cost history is unavailable.</p>:recentCosts.length?<ul>{recentCosts.map(cost=><li key={cost.id}>
-       <Link href={base+"&cost="+cost.id}>{cost.description}</Link> · {categories[cost.category]} · {cost.cost_date} · {money(cost.amount_cents)}{cost.excluded?" (excluded)":""}
-      </li>)}</ul>:<p>No costs logged yet.</p>}
-      <p>For a shared bill, log only the portion assigned to this project.</p>
+      {costs?.error?<p>Cost history is unavailable.</p>:recentCosts.length?<ul>{recentCosts.map(cost=>{
+       const shares=allShares.filter(s=>s.cost_id===cost.id&&s.source_id===current.id);
+       return <li key={cost.id}>
+        <Link href={base+"&cost="+cost.id}>{cost.description}</Link> · {categories[cost.category]} · {cost.cost_date} · Full cost {money(cost.amount_cents)}{cost.excluded?" (excluded)":""}
+        {shares.length>0&&<><p>Allocated {money(shares[0].allocated_cents)} · Unallocated {money(cost.amount_cents-Number(shares[0].allocated_cents))}</p>
+         <ul>{shares.map(s=><li key={s.target_id}>{s.target_name}: {money(s.share_cents)}</li>)}</ul><p>{shares[0].basis}</p></>}
+       </li>;})}</ul>:<p>No costs logged directly here yet.</p>}
+      {periodShares?.error&&<p>Shared cost details are temporarily unavailable.</p>}
+      {sharedIn.length>0&&<><h3>Shares from other projects</h3>
+       <ul>{sharedIn.map(s=><li key={s.cost_id}><strong>{money(s.share_cents)}</strong> of {money(s.full_cents)} · {s.label} · {s.source_name} · {s.expense_date}{s.excluded?" (excluded)":""}<p>{s.basis}</p></li>)}</ul></>}
+      {activeCost&&<><h3>Split this bill across projects</h3>{editShares?.error?<p>Split details unavailable.</p>:
+       <CostSplitForm key={activeCost.id+":"+activeCost.revision} cost={activeCost} project={current.id} month={month}
+        choices={all.filter(x=>x.id!==current.id)} existing={((editShares?.data??[]) as CostShare[]).filter(s=>s.source_id===current.id)}/>}</>}
+      <p>For a shared bill, log its full amount once. Open that cost to assign shares to other projects.</p>
     </section>}
   </div>
   <p>To include a draft or invoice, open it in <Link href="/client-invoices">Client Invoices</Link> and assign it to a project.</p>

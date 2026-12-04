@@ -42,3 +42,5 @@ In Client Invoices, open **Project Reports** to set an optional planned USD char
 ## Production owner restriction
 
 Vercel Production requires `COOP_CLIENT_INVOICES_OWNER_ID` to match the one authorized Supabase user ID. Having another platform-owner role does not grant production invoice access. The same server gate protects invoice/report pages, form actions, and the navigation link. A missing or malformed pin closes access, and preview-only Stripe payment generation and webhook verification still return unavailable in production.
+
+A shared bill is entered once in the originating project, often **Shared infrastructure**. Open the bill to record its split basis and assign dollar shares to other projects. Each target sees its share and the full source bill. The origin keeps only the unallocated remainder in its project total. Excluding the original bill excludes all its shares from totals. Enter actual usage shares when supported by the bill, or clearly label an allocation estimate. Do not treat allocated costs as vendor-attributed usage.

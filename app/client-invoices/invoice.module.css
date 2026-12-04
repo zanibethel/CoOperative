@@ -48,3 +48,5 @@
 .reportFigures { display:grid; grid-template-columns:repeat(auto-fit,minmax(8rem,1fr)); gap:.55rem; }
 .reportFigures div { border:1px solid var(--line); padding:.55rem; border-radius:.4rem; }
 .reportFigures dd { margin:.3rem 0 0; font-weight:bold; }
+.splitRow { display:grid; grid-template-columns:minmax(0,2fr) minmax(0,1fr) auto; gap:.55rem; align-items:end; }
+@media(max-width:560px) { .splitRow { grid-template-columns:minmax(0,1fr) minmax(0,1fr); } .splitRow label:first-child { grid-column:1/-1; } }
