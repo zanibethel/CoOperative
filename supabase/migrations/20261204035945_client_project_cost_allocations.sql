@@ -7,6 +7,7 @@ create table if not exists public.client_invoice_cost_allocations (
  project_id uuid not null,
  amount_cents int not null check(amount_cents between 1 and 100000000),
  basis text not null check(char_length(btrim(basis)) between 1 and 160),
+ active boolean not null default true,
  primary key(cost_id,project_id),
  foreign key(cost_id,owner_id) references public.client_invoice_project_costs(id,owner_id),
  foreign key(project_id,owner_id) references public.client_invoice_projects(id,owner_id)
@@ -14,7 +15,8 @@ create table if not exists public.client_invoice_cost_allocations (
 create index if not exists client_invoice_alloc_owner_project on public.client_invoice_cost_allocations(owner_id,project_id);
 alter table public.client_invoice_cost_allocations enable row level security;
 revoke all on public.client_invoice_cost_allocations from public,anon,authenticated,service_role;
-grant select,insert,delete on public.client_invoice_cost_allocations to service_role;
+grant select,insert on public.client_invoice_cost_allocations to service_role;
+grant update(amount_cents,basis,active) on public.client_invoice_cost_allocations to service_role;
 
 create or replace function public.replace_client_cost_allocations(
  input_owner uuid,input_cost uuid,input_revision int,input_basis text,input_shares jsonb
@@ -37,10 +39,12 @@ begin
  if requested_sum>bill.amount_cents or exists (
   select 1 from jsonb_to_recordset(input_shares) as s(project_id uuid,amount_cents int) group by s.project_id having count(*)>1
  ) then return false; end if;
- delete from public.client_invoice_cost_allocations where cost_id=bill.id and owner_id=bill.owner_id;
+ -- Retire replaced shares rather than deleting records.
+ update public.client_invoice_cost_allocations set active=false where cost_id=bill.id and owner_id=bill.owner_id and active;
  insert into public.client_invoice_cost_allocations(cost_id,owner_id,project_id,amount_cents,basis)
   select bill.id,bill.owner_id,s.project_id,s.amount_cents,btrim(input_basis)
-  from jsonb_to_recordset(input_shares) as s(project_id uuid,amount_cents int);
+  from jsonb_to_recordset(input_shares) as s(project_id uuid,amount_cents int)
+  on conflict(cost_id,project_id) do update set amount_cents=excluded.amount_cents,basis=excluded.basis,active=true;
  update public.client_invoice_project_costs set revision=revision+1 where id=bill.id and owner_id=bill.owner_id;
  return true;
 end;
@@ -52,7 +56,7 @@ create or replace function public.enforce_client_cost_allocation_limit()
  returns trigger language plpgsql security invoker set search_path=''
 as $$
 begin
- if new.amount_cents<(select coalesce(sum(amount_cents),0) from public.client_invoice_cost_allocations where cost_id=old.id and owner_id=old.owner_id)
+ if new.amount_cents<(select coalesce(sum(amount_cents),0) from public.client_invoice_cost_allocations where cost_id=old.id and owner_id=old.owner_id and active)
  then raise exception using errcode='23514',message='Reduce the allocation before lowering the bill total'; end if;
  return new;
 end;
@@ -69,12 +73,12 @@ returns table(cost_id uuid, source_id uuid, source_name text, target_id uuid,tar
 language sql stable security invoker set search_path=''
 as $$
  select c.id,c.project_id,s.name,a.project_id,t.name,c.cost_date,c.description,c.amount_cents,a.amount_cents,a.basis,c.excluded,
-  (select coalesce(sum(x.amount_cents),0) from public.client_invoice_cost_allocations x where x.cost_id=c.id and x.owner_id=report_owner)
+  (select coalesce(sum(x.amount_cents),0) from public.client_invoice_cost_allocations x where x.cost_id=c.id and x.owner_id=report_owner and x.active)
  from public.client_invoice_cost_allocations a
  join public.client_invoice_project_costs c on c.id=a.cost_id and c.owner_id=a.owner_id
  join public.client_invoice_projects s on s.id=c.project_id and s.owner_id=c.owner_id
  join public.client_invoice_projects t on t.id=a.project_id and t.owner_id=a.owner_id
- where a.owner_id=report_owner and (a.project_id=local_project or c.project_id=local_project)
+ where a.owner_id=report_owner and a.active and (a.project_id=local_project or c.project_id=local_project)
   and (selected_cost is null or c.id=selected_cost)
   and (selected_cost is not null or report_start is null or c.cost_date>=report_start)
   and (selected_cost is not null or report_end is null or c.cost_date<report_end)
@@ -97,11 +101,11 @@ as $$
      and (report_end is null or c.cost_date<report_end)
  ), amounts as (
    select c.project_id,c.amount_cents-coalesce(sum(x.amount_cents),0) as cents
-   from expense_rows c left join public.client_invoice_cost_allocations x on x.cost_id=c.id and x.owner_id=c.owner_id
+   from expense_rows c left join public.client_invoice_cost_allocations x on x.cost_id=c.id and x.owner_id=c.owner_id and x.active
    group by c.id,c.project_id,c.amount_cents
    union all
    select x.project_id,x.amount_cents from expense_rows c
-   join public.client_invoice_cost_allocations x on x.cost_id=c.id and x.owner_id=c.owner_id
+   join public.client_invoice_cost_allocations x on x.cost_id=c.id and x.owner_id=c.owner_id and x.active
  ), costs as (
    select project_id,sum(cents)::bigint as total from amounts group by project_id
  ), invoices as (
