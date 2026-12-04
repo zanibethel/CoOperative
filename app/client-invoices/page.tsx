@@ -5,13 +5,16 @@ import { notFound, redirect } from "next/navigation";
 import { dollars, isDraftId } from "@/lib/client-invoices/draft";
 import { clientInvoiceOwner } from "@/lib/client-invoices/server";
 import { InvoiceEditor, PrintDraft, type EditableDraft } from "./editor";
+import { sandboxSettings,hostedSandboxLink,type SandboxStatus } from "@/lib/client-invoices/sandbox";
+import { paymentTable } from "@/lib/client-invoices/sandbox-server";
+import { SandboxPanel } from "./sandbox-panel";
 import styles from "./invoice.module.css";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Client Invoices | CoOperative", robots: { index: false, follow: false } };
 type Draft = EditableDraft & { total_cents: number };
 
-export default async function ClientInvoices({searchParams}: {searchParams: Promise<{draft?: string; saved?: string; page?: string}>}) {
+export default async function ClientInvoices({searchParams}: {searchParams: Promise<{draft?: string; saved?: string; page?: string; stripe?: string}>}) {
   const q = await searchParams;
   const owner = await clientInvoiceOwner();
   if (owner.kind === "signed-out") redirect("/login?next=%2Fclient-invoices");
@@ -27,6 +30,17 @@ export default async function ClientInvoices({searchParams}: {searchParams: Prom
   if (list.error || selected?.error) return <main className="shell"><h1>Client Invoices</h1><p>Drafts are temporarily unavailable. No invoices were sent.</p><Link href="/">Back to CoOperative</Link></main>;
   if (q.draft && !selected?.data) notFound();
   const current = (selected?.data ?? null) as Draft | null;
+  const cfg = sandboxSettings();
+  const sandboxPreview = process.env.VERCEL_ENV === "preview";
+  const attached = current && sandboxPreview ? await owner.db.from(paymentTable)
+    .select("status,checkout_url,amount_paid_cents,stripe_account")
+    .eq("draft_id",current.id).eq("owner_id",owner.id).maybeSingle() : null;
+  const payment = attached?.data ? {
+    status:attached.data.status as SandboxStatus,
+    link:attached.data.stripe_account===cfg?.account?hostedSandboxLink(attached.data.checkout_url):null,
+    paid:attached.data.amount_paid_cents as number,
+  } : null;
+  const available=Boolean(cfg&&!attached?.error&&(!attached?.data||attached.data.stripe_account===cfg?.account));
   const blank = {id:randomUUID(),revision:0,client_name:"",client_email:null,due_date:"",notes:"",lines:[]};
   const preview = current && <article className={styles.sheet} aria-label="Saved draft preview">
     <header><h2>Draft invoice</h2><strong>DRAFT · NOT SENT</strong></header>
@@ -42,7 +56,9 @@ export default async function ClientInvoices({searchParams}: {searchParams: Prom
       <nav><Link href="/">CoOperative</Link><Link href="/client-invoices">New draft</Link></nav>
       <p className="eyebrow">Owner workspace</p>
       <h1>Client Invoices</h1>
-      <p>Draft invoices for website management, hosting, and maintenance. Client emails and online payments are off.</p>
+      <p>Draft invoices for website management, hosting, and maintenance. Client emails and live payments are off.</p>
+      {q.stripe==="checked"&&current&&<p role="status">Stripe payment status checked.</p>}
+      {q.stripe==="created"&&current&&<p role="status">Test link is ready. Nothing was emailed.</p>}
       {q.saved==="1"&&current&&<p role="status">Draft saved. Nothing was sent.</p>}
     </header>
     <div className={styles.layout}>
@@ -54,9 +70,13 @@ export default async function ClientInvoices({searchParams}: {searchParams: Prom
         {list.data.length===20&&<Link href={"/client-invoices?page="+(offset/20+1)}>Older drafts</Link>}
       </aside>
       <section className={styles.noPrint} aria-label="Invoice editor">
-        <h2>{current?"Edit draft":"New draft"}</h2>
-        <InvoiceEditor key={current?current.id+":"+current.revision:blank.id} draft={current??blank}/>
+        <h2>{payment?"Saved draft locked":current?"Edit draft":"New draft"}</h2>
+        {payment?<p>This draft is locked for sandbox testing. Create a new draft if you want to change the amount.</p>:
+          <InvoiceEditor key={current?current.id+":"+current.revision:blank.id} draft={current??blank}/>}
       </section>
+      {current&&sandboxPreview&&<section className={styles.noPrint+" "+styles.payment} aria-label="Stripe sandbox">
+        <SandboxPanel id={current.id} revision={current.revision} payment={payment} available={available}/>
+      </section>}
       {preview}
     </div>
   </main>;

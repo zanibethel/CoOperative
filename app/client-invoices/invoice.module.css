@@ -34,3 +34,8 @@
  .sheet { border:0; }
  .sheet p { color:#000; }
 }
+.payment { grid-column:2; }
+.sandboxLinks { display:flex; flex-wrap:wrap; gap:.75rem; align-items:center; margin-bottom:1rem; }
+.editor .sandboxConsent { display:flex; gap:.6rem; align-items:center; }
+.editor .sandboxConsent input { flex:none; width:1.2rem; min-height:1.2rem; }
+@media(max-width:700px) { .payment { grid-column:1; } }

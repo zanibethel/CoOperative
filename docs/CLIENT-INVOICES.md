@@ -15,3 +15,16 @@ With a dedicated Stripe sandbox key configured outside the repository, run `node
 Run `node --test tests/client-invoice-sandbox.test.mjs` for a local mocked verification without any Stripe account or network access.
 
 The hosted payment flow was independently verified in Cooperative sandbox: a fictional USD 60.50 invoice opened on Stripe, paid with Stripe's public test card, and returned `paid` and zero remaining from the Stripe API. Stripe requires an address for `send_invoice` even when emails are not sent; use a reserved example address in sandbox fixtures. Creating pay links in the CoOperative dashboard and syncing Stripe status into it are not part of the draft-only feature.
+
+## Application sandbox preview
+
+The owner-only preview can create a test link from a saved draft, copy it, and show the verified Stripe status. Stripe receives a fictional name and reserved example.com email, generic line descriptions, and numeric amounts. It cannot receive the real client name/email, descriptions, notes, or billing date. The sandbox invoice uses a 14-day test term. Creating a test link locks that draft; use a new draft to test different amounts. Duplicate clicks and retries use the same sandbox invoice. No client emails or live charges can be enabled through this implementation.
+
+For the `feat/client-invoice-drafts` Vercel Preview only:
+- Apply the Client Invoice Sandbox Payments migration in the authorized CoOperative database.
+- Provision a restricted test key from the approved Cooperative sandbox. This needs Account and balance read, and Customers, Invoices and Invoice Items write. Store it as the sensitive `COOP_INVOICING_SANDBOX_KEY` value. Do not put the key in chat, code or logs.
+- Set `COOP_INVOICING_SANDBOX_ACCOUNT` to the approved sandbox account ID and `COOP_INVOICING_SANDBOX_ENABLED=true` only on that preview branch.
+- Configure the sandbox webhook at `/api/client-invoices/stripe-sandbox` with the stable preview host. Subscribe to invoice.finalized, invoice.paid, invoice.payment_failed, invoice.payment_succeeded, invoice.voided, and invoice.marked_uncollectible. Store the signing secret as sensitive `COOP_INVOICING_SANDBOX_WEBHOOK_SECRET`. Keep existing top-up Stripe keys and webhooks untouched.
+- Redeploy and verify that you can create a link, use a Stripe test card, and see paid status on refresh. Prove a signed sandbox event synchronizes the same record. The route intentionally refuses production, success-page redirects are not accepted as evidence of payment, and a malformed, live, or unrelated event cannot mark a draft paid.
+
+Run `node --test tests/client-invoice*.test.mjs` with modern Node. The clean-up or publication of real invoices requires a separate release and authorization.
