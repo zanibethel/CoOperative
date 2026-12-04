@@ -10,13 +10,15 @@ import { paymentTable } from "@/lib/client-invoices/sandbox-server";
 import { SandboxPanel } from "./sandbox-panel";
 import { externalTable,normalizeInvoiceUrl,recordLabels,type RecordStatus,type RecordMode } from "@/lib/client-invoices/external";
 import { ExternalInvoicePanel,type ExternalRecordView } from "./external-panel";
+import { invoiceProjectControls } from "@/lib/client-invoices/project-server";
+import { ProjectLinkForm } from "./projects/forms";
 import styles from "./invoice.module.css";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Client Invoices | CoOperative", robots: { index: false, follow: false } };
 type Draft = EditableDraft & { total_cents: number };
 
-export default async function ClientInvoices({searchParams}: {searchParams: Promise<{draft?: string; saved?: string; page?: string; stripe?: string; recorded?: string}>}) {
+export default async function ClientInvoices({searchParams}: {searchParams: Promise<{draft?: string; saved?: string; page?: string; stripe?: string; recorded?: string; project_saved?: string}>}) {
   const q = await searchParams;
   const owner = await clientInvoiceOwner();
   if (owner.kind === "signed-out") redirect("/login?next=%2Fclient-invoices");
@@ -55,6 +57,7 @@ export default async function ClientInvoices({searchParams}: {searchParams: Prom
     invoice_url:normalizeInvoiceUrl(external.data.invoice_url??"",external.data.mode as RecordMode),
   } as ExternalRecordView:null;
   const listRecords=new Map((labels?.data??[]).map(r=>[r.draft_id,r]));
+  const assignments=current?await invoiceProjectControls(owner.db,owner.id,current.id):null;
   const blank = {id:randomUUID(),revision:0,client_name:"",client_email:null,due_date:"",notes:"",lines:[]};
   const preview = current && <article className={styles.sheet} aria-label="Saved draft preview">
     <header><h2>Draft invoice</h2><strong>DRAFT · NOT SENT</strong></header>
@@ -67,13 +70,14 @@ export default async function ClientInvoices({searchParams}: {searchParams: Prom
   </article>;
   return <main className={"shell "+styles.invoicePage}>
     <header className={styles.noPrint}>
-      <nav><Link href="/">CoOperative</Link><Link href="/client-invoices">New draft</Link></nav>
+      <nav><Link href="/">CoOperative</Link><Link href="/client-invoices/projects">Project Reports</Link><Link href="/client-invoices">New draft</Link></nav>
       <p className="eyebrow">Owner workspace</p>
       <h1>Client Invoices</h1>
       <p>Draft invoices for website management, hosting, and maintenance. Client emails and live payments are off.</p>
       {q.stripe==="checked"&&current&&<p role="status">Stripe payment status checked.</p>}
       {q.stripe==="created"&&current&&<p role="status">Test link is ready. Nothing was emailed.</p>}
       {q.recorded==="1"&&record&&<p role="status">Invoice record saved. No email or payment was sent.</p>}
+      {q.project_saved==="1"&&current&&<p role="status">Project assignment saved.</p>}
       {q.saved==="1"&&current&&<p role="status">Draft saved. Nothing was sent.</p>}
     </header>
     <div className={styles.layout}>
@@ -90,6 +94,11 @@ export default async function ClientInvoices({searchParams}: {searchParams: Prom
         {payment||record?<p>This draft is locked {record?"to preserve the invoice record":"for sandbox testing"}. Create a new draft if you want to change the amount.</p>:
           <InvoiceEditor key={current?current.id+":"+current.revision:blank.id} draft={current??blank}/>}
       </section>
+      {current&&<section className={styles.noPrint+" "+styles.payment} aria-label="Project assignment">
+        <h2>Project assignment</h2>
+        {assignments?.projects.length?<ProjectLinkForm key={current.id+":"+assignments.selected} id={current.id} choices={assignments.projects} selected={assignments.selected}/>:
+         <p><Link href="/client-invoices/projects">Add or view projects</Link></p>}
+      </section>}
       {current&&!payment&&<section className={styles.noPrint+" "+styles.payment} aria-label="Stripe invoice record">
         {external?.error?<><h2>Track a Stripe invoice</h2><p>Invoice records are temporarily unavailable.</p></>:
         <ExternalInvoicePanel key={current.id+":"+String(record?.revision??0)} id={current.id} revision={current.revision} amount={current.total_cents} record={record}/>}

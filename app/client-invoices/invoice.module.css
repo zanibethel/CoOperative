@@ -39,3 +39,12 @@
 .editor .sandboxConsent { display:flex; gap:.6rem; align-items:center; }
 .editor .sandboxConsent input { flex:none; width:1.2rem; min-height:1.2rem; }
 @media(max-width:700px) { .payment { grid-column:1; } }
+.reportFilter { display:flex; flex-wrap:wrap; align-items:end; gap:.75rem; margin-block:1rem; }
+.reportFilter label { display:grid; gap:.45rem; }
+.reportFilter input { max-width:100%; padding:.55rem; min-height:44px; }
+.projectCards { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,14rem),1fr)); gap:.8rem; margin-block:1.25rem; }
+.projectCard { padding:.8rem; border:1px solid var(--line); border-radius:.7rem; overflow-wrap:anywhere; }
+.projectCard h2,.projectCard p { margin:.2rem 0; }
+.reportFigures { display:grid; grid-template-columns:repeat(auto-fit,minmax(8rem,1fr)); gap:.55rem; }
+.reportFigures div { border:1px solid var(--line); padding:.55rem; border-radius:.4rem; }
+.reportFigures dd { margin:.3rem 0 0; font-weight:bold; }

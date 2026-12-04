@@ -8,7 +8,7 @@ export type DraftLine = { description: string; quantity: number; unit_cents: num
 export const totalCents = (lines: DraftLine[]) => lines.reduce((n, line) => n + line.quantity * line.unit_cents, 0);
 export const unitInput = (cents: number) => (cents / 100).toFixed(2);
 
-function cents(value: string) {
+export function dollarsToCents(value: string) {
   if (!/^\d{1,7}(?:\.\d{1,2})?$/.test(value)) return null;
   const [whole, decimals = ""] = value.split(".");
   return Number(whole) * 100 + Number(decimals.padEnd(2, "0"));
@@ -37,7 +37,7 @@ export function parseDraft(form: FormData) {
   for (let i = 0; i < description.length; i++) {
     const text = str(description[i]), qty = str(quantity[i]), price = str(unit[i]);
     if (!text && !qty && !price) continue;
-    const amount = cents(price);
+    const amount = dollarsToCents(price);
     if (!text || text.length > 150 || !/^[1-9]\d{0,2}$/.test(qty) || amount === null)
       return { error: "Give each item a description, a whole quantity (1–999), and a USD price with up to two decimals." } as const;
     lines.push({ description: text, quantity: Number(qty), unit_cents: amount });
