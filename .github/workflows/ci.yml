@@ -27,8 +27,27 @@ jobs:
           python3 -m py_compile workers/windows-local-web-search.py
           python3 -m py_compile workers/windows-text-worker.py
 
+      - name: Invoice tests
+        run: node --experimental-strip-types --test tests/client-invoice*.test.mjs
+
       - name: Lint
         run: npm run lint
 
       - name: Build
         run: npm run build
+
+  invoice-portal:
+    runs-on: ubuntu-latest
+    env:
+      NEXT_PUBLIC_SUPABASE_URL: https://fixture.supabase.co
+      NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: sb_publishable_fixture
+      SUPABASE_SERVICE_ROLE_KEY: fixture_only_not_a_credential
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm install --no-audit --no-fund
+      - run: node --experimental-strip-types --test tests/client-invoice*.test.mjs
+      - run: npx --no-install eslint app/client-invoices app/api/client-invoices lib/client-invoices app/page.tsx tests/client-invoice*.test.mjs
+      - run: npm run build
