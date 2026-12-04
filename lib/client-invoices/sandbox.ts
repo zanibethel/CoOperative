@@ -7,14 +7,18 @@ export type SandboxPayment = {
   checkout_url: string | null; status: SandboxStatus; amount_paid_cents: number; created_at: string;
 };
 
-export function sandboxSettings(env=process.env) {
-  const key=env.COOP_INVOICING_SANDBOX_KEY?.trim();
+export function sandboxWebhookSettings(env=process.env) {
   const account=env.COOP_INVOICING_SANDBOX_ACCOUNT?.trim();
   const signingSecret=env.COOP_INVOICING_SANDBOX_WEBHOOK_SECRET?.trim();
-  if(env.VERCEL_ENV!=="preview"||env.COOP_INVOICING_SANDBOX_ENABLED!=="true" ||
-    !key||!/^rk_test_[A-Za-z0-9]+$/.test(key)||!account||!/^acct_[A-Za-z0-9]+$/.test(account)||
+  if(env.VERCEL_ENV!=="preview"||env.COOP_INVOICING_SANDBOX_ENABLED!=="true"||
+    !account||!/^acct_[A-Za-z0-9]+$/.test(account)||
     !signingSecret||!/^whsec_[A-Za-z0-9]+$/.test(signingSecret)) return null;
-  return {key,account,signingSecret};
+  return {account,signingSecret};
+}
+export function sandboxSettings(env=process.env) {
+  const webhook=sandboxWebhookSettings(env);
+  const key=env.COOP_INVOICING_SANDBOX_KEY?.trim();
+  return webhook&&key&&/^rk_test_[A-Za-z0-9]+$/.test(key)?{key,...webhook}:null;
 }
 export const sandboxStripe = (key: string) => new Stripe(key,{
   timeout:10000,maxNetworkRetries:1,httpClient:Stripe.createFetchHttpClient(),appInfo:{name:"CoOperative Client Invoices Sandbox"},

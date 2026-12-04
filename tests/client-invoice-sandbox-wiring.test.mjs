@@ -1,6 +1,7 @@
+import Stripe from "stripe";
 import test from "node:test";
 import assert from "node:assert/strict";
-import { sandboxSettings, hostedSandboxLink, observedPayment, prepareSandboxInvoice, verifySandboxAccount, sandboxStripe } from "../lib/client-invoices/sandbox.ts";
+import { sandboxSettings, sandboxWebhookSettings, hostedSandboxLink, observedPayment, prepareSandboxInvoice, verifySandboxAccount, sandboxStripe } from "../lib/client-invoices/sandbox.ts";
 const env={VERCEL_ENV:"preview",COOP_INVOICING_SANDBOX_ENABLED:"true",COOP_INVOICING_SANDBOX_KEY:"rk_test_fixture",COOP_INVOICING_SANDBOX_ACCOUNT:"acct_fixture",COOP_INVOICING_SANDBOX_WEBHOOK_SECRET:"whsec_fixture"};
 const url="https://invoice.stripe.com/i/test-fixture";
 const row={draft_id:"draft",owner_id:"owner",draft_revision:1,line_amounts:[5050,1000],amount_cents:6050,stripe_account:"acct_fixture",
@@ -54,4 +55,14 @@ test("Stripe validates the signed raw invoice event and rejects changed body",()
  const header=stripe.webhooks.generateTestHeaderString({payload:body,secret});
  assert.equal(stripe.webhooks.constructEvent(body,header,secret).type,"invoice.paid");
  assert.throws(()=>stripe.webhooks.constructEvent(body+" ",header,secret));
+});
+
+test("a signed webhook can be staged without ever enabling payment creation",()=>{
+ const staged={...env,COOP_INVOICING_SANDBOX_KEY:undefined};
+ assert.equal(sandboxSettings(staged),null);
+ assert.deepEqual(sandboxWebhookSettings(staged),{account:"acct_fixture",signingSecret:"whsec_fixture"});
+ assert.equal(sandboxWebhookSettings({...staged,VERCEL_ENV:"production"}),null);
+ const raw=JSON.stringify({type:"invoice.paid",livemode:false,data:{object:{id:"in_test"}}});
+ const sig=Stripe.webhooks.generateTestHeaderString({payload:raw,secret:"whsec_fixture"});
+ assert.equal(Stripe.webhooks.constructEvent(raw,sig,"whsec_fixture").type,"invoice.paid");
 });

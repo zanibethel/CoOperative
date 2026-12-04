@@ -27,6 +27,9 @@ jobs:
           python3 -m py_compile workers/windows-local-web-search.py
           python3 -m py_compile workers/windows-text-worker.py
 
+      - name: Invoice tests
+        run: node --experimental-strip-types --test tests/client-invoice*.test.mjs
+
       - name: Lint
         run: npm run lint
 
