@@ -31,7 +31,7 @@ test("checks provider mode before writes, a draft before finalization, and paid 
   const results=await checkInvoiceSandbox(stripe,async url=>assert.equal(url.href,checkout));
   assert.deepEqual(results,{sandbox:true,hostedPageChecked:true,amountPaidCents:6050,status:"paid",sent:false});
   assert.deepEqual(calls.map(c=>c[0]),["balance","customer","create","line","line","finalize","attach","pay","retrieve"]);
-  assert.equal("email" in calls[1][1],false);
+  assert.equal(calls[1][1].email,"invoice-sandbox-qa@example.com");
   assert.equal(calls[2][1].auto_advance,false);
   assert.equal(calls[7][2].paid_out_of_band,false);
   assert.equal(new Set(calls.slice(1,8).map(c=>c.at(-1).idempotencyKey)).size,7);

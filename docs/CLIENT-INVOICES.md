@@ -10,6 +10,8 @@ Run `node --test tests/client-invoice-drafts.test.mjs` with a modern Node releas
 
 ## Sandbox check
 
-With a dedicated Stripe sandbox key configured outside the repository, run `node scripts/check-client-invoice-sandbox.mjs` using the `COOP_INVOICING_SANDBOX_KEY` environment variable. The script refuses live keys and a live-mode response before creating anything. It uses a fictional customer with no email, verifies a Stripe-hosted invoice link, then simulates a card payment and confirms the resulting paid status. It never configures the app, sends a client email, accepts live payments, or changes any Stripe top-up settings. Use only an isolated sandbox that can retain disposable test objects.
+With a dedicated Stripe sandbox key configured outside the repository, run `node scripts/check-client-invoice-sandbox.mjs` using the `COOP_INVOICING_SANDBOX_KEY` environment variable. The script refuses live keys and a live-mode response before creating anything. It uses a fictional customer with a reserved example.com address, verifies a Stripe-hosted invoice link, then simulates a card payment and confirms the resulting paid status. It never configures the app, sends a client email, accepts live payments, or changes any Stripe top-up settings. Use only an isolated sandbox that can retain disposable test objects.
 
 Run `node --test tests/client-invoice-sandbox.test.mjs` for a local mocked verification without any Stripe account or network access.
+
+The hosted payment flow was independently verified in Cooperative sandbox: a fictional USD 60.50 invoice opened on Stripe, paid with Stripe's public test card, and returned `paid` and zero remaining from the Stripe API. Stripe requires an address for `send_invoice` even when emails are not sent; use a reserved example address in sandbox fixtures. Creating pay links in the CoOperative dashboard and syncing Stripe status into it are not part of the draft-only feature.

@@ -20,8 +20,9 @@ export async function checkInvoiceSandbox(stripe, checkHostedPage) {
   requireSandbox(await stripe.balance.retrieve());
   const customer = requireSandbox(await stripe.customers.create({
     name: "CoOperative Invoice QA (fictional)",
+    email: "invoice-sandbox-qa@example.com",
     metadata: { purpose: "invoice_sandbox_smoke" },
-  }, key("customer"))); // No email address is collected or sent.
+  }, key("customer"))); // Reserved example address; the script never sends an invoice.
   const invoice = requireSandbox(await stripe.invoices.create({
     customer: customer.id,
     auto_advance: false,
