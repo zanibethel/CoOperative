@@ -7,3 +7,9 @@ Apply the additive Client Invoice Drafts migration to the selected CoOperative d
 Next, once the business Stripe account and a sandbox are confirmed, use Stripe-hosted Invoicing for a separately approved test path. Keep invoice creation idempotent and automatic emailing/advancement off; verify payment status using signed webhooks, including delayed payments, without changing the existing CoOperative top-up integration. No live Stripe configuration is part of this draft phase.
 
 Run `node --test tests/client-invoice-drafts.test.mjs` with a modern Node release supporting TypeScript type stripping.
+
+## Sandbox check
+
+With a dedicated Stripe sandbox key configured outside the repository, run `node scripts/check-client-invoice-sandbox.mjs` using the `COOP_INVOICING_SANDBOX_KEY` environment variable. The script refuses live keys and a live-mode response before creating anything. It uses a fictional customer with no email, verifies a Stripe-hosted invoice link, then simulates a card payment and confirms the resulting paid status. It never configures the app, sends a client email, accepts live payments, or changes any Stripe top-up settings. Use only an isolated sandbox that can retain disposable test objects.
+
+Run `node --test tests/client-invoice-sandbox.test.mjs` for a local mocked verification without any Stripe account or network access.
