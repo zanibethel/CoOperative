@@ -1,0 +1,14 @@
+.switcher,.choices { display:flex; gap:.5rem; flex-wrap:wrap; }
+.switcher { margin-block:1rem; }
+.panel { width:min(100%, 46rem); margin:1rem auto; padding:clamp(.7rem,3vw,1.4rem); border:1px solid currentColor; border-radius:1rem; overflow-wrap:anywhere; }
+.panel h1 { margin-block:.15rem .5rem; font-size:clamp(1.3rem,4vw,2rem); }
+.turn { border-top:1px solid currentColor; margin-top:1rem; padding-block:.5rem; }
+.question,.basis { opacity:.85; }
+.basis { display:block; }
+.form { display:grid; gap:.7rem; margin-top:1rem; padding-top:.8rem; border-top:1px solid currentColor; }
+.form label { display:grid; gap:.3rem; }
+.form textarea,.form input { max-width:100%; min-width:0; font-size:16px; padding:.55rem; }
+.switcher button,.panel button { min-height:44px; padding:.5rem .85rem; }
+.form button { justify-self:start; }
+.form dd { margin:0 0 .35rem; }
+.form dt { font-weight:bold; }

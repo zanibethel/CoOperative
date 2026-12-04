@@ -44,3 +44,21 @@ In Client Invoices, open **Project Reports** to set an optional planned USD char
 Vercel Production requires `COOP_CLIENT_INVOICES_OWNER_ID` to match the one authorized Supabase user ID. Having another platform-owner role does not grant production invoice access. The same server gate protects invoice/report pages, form actions, and the navigation link. A missing or malformed pin closes access, and preview-only Stripe payment generation and webhook verification still return unavailable in production.
 
 A shared bill is entered once in the originating project, often **Shared infrastructure**. Open the bill to record its split basis and assign dollar shares to other projects. Each target sees its share and the full source bill. The origin keeps only the unallocated remainder in its project total. Excluding the original bill excludes all its shares from totals. Enter actual usage shares when supported by the bill, or clearly label an allocation estimate. Do not treat allocated costs as vendor-attributed usage.
+
+## Owner workspace: project billing chat pilot
+
+From **Chat → Project billing chat**, try “Show me what Camp Rise Again costs and draft this month’s website-management invoice.” This is a private, deterministic mode in the existing chat screen. Questions, results, and draft reviews in this mode never go to an AI model or to general chat history. The signed-in owner can:
+
+1. Name a project (or pick from matching projects) and optionally choose a report month.
+2. See the Project Reports logged-cost total and, where applicable, the full original shared bill and the project’s share. Excluded entries do not count. The detailed report remains the source of truth.
+3. Enter a price, recipient name and due date. An existing positive monthly planned charge is suggested but editable; costs, annual estimates and missing planned charges never become a price.
+4. Review the exact line and amount, then press **Approve and save draft**. The same draft and project link persist in Client Invoices. There is no email, payment link, payment, store action, or client-facing record.
+
+An approval is owner-bound, expires after 15 minutes, and covers only the fields shown for that draft. Repeating the same approval does not create another draft. The project and draft link are scoped to the signed-in owner and written atomically. Unsaved turns and reviews stay in the current browser view only; reload or leave the mode and prepare them again if needed.
+
+### Isolated staging and release gate
+
+- Do not apply the new migration to production for this pilot. Use a separate Supabase test project (or disposable fixture) with the existing invoice/report migrations and `20261204212500_owner_chat_invoice_draft.sql`. Seed only fictional costs and drafts.
+- Configure the existing Supabase variables for that **preview branch only** against the isolated database. Set `COOP_CHAT_INVOICE_PILOT_ENABLED=1`, the designated test owner's `COOP_CLIENT_INVOICES_OWNER_ID`, and a unique high-entropy `COOP_CHAT_INVOICE_APPROVAL_KEY` (32+ characters, sensitive/never public). The production environment is hard-blocked even if those variables are accidentally set. All pilot requests also require an existing CoOperative platform-owner login.
+- Check mobile end to end: owner vs signed-out vs second platform owner, exact cost total and shared split, blank price with no plan, review writes nothing, approval saves and links exactly one draft, tampered/unapproved requests do not write, and production shows no pilot.
+- Before any live release, review the pilot with real owner access in an approved isolated preview and explicitly approve the production migration and runtime enablement. Do not enable Stripe or email as part of this pilot.
