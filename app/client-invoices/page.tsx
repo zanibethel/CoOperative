@@ -1,0 +1,63 @@
+import type { Metadata } from "next";
+import { randomUUID } from "node:crypto";
+import Link from "next/link";
+import { notFound, redirect } from "next/navigation";
+import { dollars, isDraftId } from "@/lib/client-invoices/draft";
+import { clientInvoiceOwner } from "@/lib/client-invoices/server";
+import { InvoiceEditor, PrintDraft, type EditableDraft } from "./editor";
+import styles from "./invoice.module.css";
+
+export const dynamic = "force-dynamic";
+export const metadata: Metadata = { title: "Client Invoices | CoOperative", robots: { index: false, follow: false } };
+type Draft = EditableDraft & { total_cents: number };
+
+export default async function ClientInvoices({searchParams}: {searchParams: Promise<{draft?: string; saved?: string; page?: string}>}) {
+  const q = await searchParams;
+  const owner = await clientInvoiceOwner();
+  if (owner.kind === "signed-out") redirect("/login?next=%2Fclient-invoices");
+  if (owner.kind !== "owner") notFound();
+  if (q.draft !== undefined && !isDraftId(q.draft)) notFound();
+  const offset = typeof q.page === "string" && /^[1-9]\d{0,3}$/.test(q.page) ? Number(q.page) * 20 : 0;
+  const drafts = owner.db.from("client_invoice_drafts");
+  const [list, selected] = await Promise.all([
+    drafts.select("id,client_name,due_date,total_cents").eq("owner_id", owner.id).order("updated_at",{ascending:false}).order("id").range(offset,offset+19),
+    q.draft ? drafts.select("id,revision,client_name,client_email,due_date,notes,lines,total_cents")
+      .eq("owner_id", owner.id).eq("id", q.draft).maybeSingle() : null,
+  ]);
+  if (list.error || selected?.error) return <main className="shell"><h1>Client Invoices</h1><p>Drafts are temporarily unavailable. No invoices were sent.</p><Link href="/">Back to CoOperative</Link></main>;
+  if (q.draft && !selected?.data) notFound();
+  const current = (selected?.data ?? null) as Draft | null;
+  const blank = {id:randomUUID(),revision:0,client_name:"",client_email:null,due_date:"",notes:"",lines:[]};
+  const preview = current && <article className={styles.sheet} aria-label="Saved draft preview">
+    <header><h2>Draft invoice</h2><strong>DRAFT · NOT SENT</strong></header>
+    <p><b>Bill to:</b> {current.client_name}{current.client_email&&<> · {current.client_email}</>}</p>
+    <p><b>Due date:</b> <time dateTime={current.due_date}>{current.due_date}</time></p>
+    <ul>{current.lines.map((line,i)=><li key={i}><span>{line.description}<small>{line.quantity} × {dollars(line.unit_cents)}</small></span><b>{dollars(line.quantity*line.unit_cents)}</b></li>)}</ul>
+    <p className={styles.total}>Total (USD) <strong>{dollars(current.total_cents)}</strong></p>
+    {current.notes&&<p className={styles.notes}>{current.notes}</p>}
+    <div className={styles.noPrint}><PrintDraft /></div>
+  </article>;
+  return <main className={"shell "+styles.invoicePage}>
+    <header className={styles.noPrint}>
+      <nav><Link href="/">CoOperative</Link><Link href="/client-invoices">New draft</Link></nav>
+      <p className="eyebrow">Owner workspace</p>
+      <h1>Client Invoices</h1>
+      <p>Draft invoices for website management, hosting, and maintenance. Client emails and online payments are off.</p>
+      {q.saved==="1"&&current&&<p role="status">Draft saved. Nothing was sent.</p>}
+    </header>
+    <div className={styles.layout}>
+      <aside className={styles.noPrint}>
+        <h2>Saved drafts</h2>
+        {list.data.length ? <ul>{list.data.map(row=><li key={row.id}><Link aria-current={current?.id===row.id?"page":undefined}
+          href={"/client-invoices?draft="+row.id+(offset?"&page="+offset/20:"")}><span>{row.client_name}</span><small>{dollars(row.total_cents)} · Due {row.due_date}</small></Link></li>)}</ul> : <p>No drafts on this page.</p>}
+        {offset>0&&<Link href={"/client-invoices?page="+(offset/20-1)}>Newer drafts</Link>}
+        {list.data.length===20&&<Link href={"/client-invoices?page="+(offset/20+1)}>Older drafts</Link>}
+      </aside>
+      <section className={styles.noPrint} aria-label="Invoice editor">
+        <h2>{current?"Edit draft":"New draft"}</h2>
+        <InvoiceEditor key={current?current.id+":"+current.revision:blank.id} draft={current??blank}/>
+      </section>
+      {preview}
+    </div>
+  </main>;
+}
