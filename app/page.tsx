@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { invoiceIdentityAllowed } from "@/lib/client-invoices/owner-scope";
 import { authenticatedIdentity } from "@/lib/supabase/auth";
 import { canAccessMainCooperative } from "@/lib/ai/main-cooperative-access";
 
@@ -24,7 +25,7 @@ export default async function HomePage() {
             <>
               <Link href="/chat">Chat</Link>
               <Link href="/agents">Agents</Link>
-              {mainAccess && <Link href="/client-invoices">Client Invoices</Link>}
+              {mainAccess && identity && invoiceIdentityAllowed(identity.userId) && <Link href="/client-invoices">Client Invoices</Link>}
               <Link href="/unison">Unison</Link>
               <div className="badge">v0.1 · Intelligence Desk</div>
             </>

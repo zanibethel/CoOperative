@@ -38,3 +38,7 @@ In the keyless portal, owners can draft, print, and keep an external record with
 ## Project Reports
 
 In Client Invoices, open **Project Reports** to set an optional planned USD charge (one-time, monthly, or annual) and log actual project costs. When opening a saved invoice, assign it to a project without changing invoice data. The report separates unissued drafts, live invoices recorded as billed, marked paid, open, uncollectible, and logged costs. Sandbox and void invoices do not count in the financial totals. A cost can be corrected or excluded without losing its record. Manual payment status is not independently verified. Month filtering uses expense dates and invoice log dates in UTC, not bank settlement dates. Shared bills should be entered at their allocated amount per project. No Stripe credential is required.
+
+## Production owner restriction
+
+Vercel Production requires `COOP_CLIENT_INVOICES_OWNER_ID` to match the one authorized Supabase user ID. Having another platform-owner role does not grant production invoice access. The same server gate protects invoice/report pages, form actions, and the navigation link. A missing or malformed pin closes access, and preview-only Stripe payment generation and webhook verification still return unavailable in production.
