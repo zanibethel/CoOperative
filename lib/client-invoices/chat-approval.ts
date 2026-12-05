@@ -28,7 +28,10 @@ export function pilotKey(user:string,env = process.env) {
   const pin = env.COOP_CLIENT_INVOICES_OWNER_ID?.trim();
   const local = !env.VERCEL_ENV && (env.NODE_ENV === "development" || env.NODE_ENV === "test");
   const key = env.COOP_CHAT_INVOICE_APPROVAL_KEY?.trim();
-  if ((!local && env.VERCEL_ENV !== "preview") || env.COOP_CHAT_INVOICE_PILOT_ENABLED !== "1" ||
+  const enabled = env.VERCEL_ENV === "production"
+    ? env.COOP_CHAT_INVOICE_PRODUCTION_ENABLED === "1"
+    : (local || env.VERCEL_ENV === "preview") && env.COOP_CHAT_INVOICE_PILOT_ENABLED === "1";
+  if (!enabled ||
       !pin || !isDraftId(pin) || pin.toLowerCase() !== user.toLowerCase() || !key || key.length < 32) return null;
   return key;
 }

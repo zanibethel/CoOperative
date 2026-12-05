@@ -56,9 +56,13 @@ From **Chat → Project billing chat**, try “Show me what Camp Rise Again cost
 
 An approval is owner-bound, expires after 15 minutes, and covers only the fields shown for that draft. Repeating the same approval does not create another draft. The project and draft link are scoped to the signed-in owner and written atomically. Unsaved turns and reviews stay in the current browser view only; reload or leave the mode and prepare them again if needed.
 
-### Isolated staging and release gate
+### Owner-only production release
 
-- Do not apply the new migration to production for this pilot. Use a separate Supabase test project (or disposable fixture) with the existing invoice/report migrations and `20261204212500_owner_chat_invoice_draft.sql`. Seed only fictional costs and drafts.
-- Configure the existing Supabase variables for that **preview branch only** against the isolated database. Set `COOP_CHAT_INVOICE_PILOT_ENABLED=1`, the designated test owner's `COOP_CLIENT_INVOICES_OWNER_ID`, and a unique high-entropy `COOP_CHAT_INVOICE_APPROVAL_KEY` (32+ characters, sensitive/never public). The production environment is hard-blocked even if those variables are accidentally set. All pilot requests also require an existing CoOperative platform-owner login.
-- Check mobile end to end: owner vs signed-out vs second platform owner, exact cost total and shared split, blank price with no plan, review writes nothing, approval saves and links exactly one draft, tampered/unapproved requests do not write, and production shows no pilot.
-- Before any live release, review the pilot with real owner access in an approved isolated preview and explicitly approve the production migration and runtime enablement. Do not enable Stripe or email as part of this pilot.
+This draft-only pilot can run on the live site following explicit owner approval. It uses the existing owner workspace, not a separate customer tenant. The production launch requires:
+
+- Apply the additive `20261204212500_owner_chat_invoice_draft.sql` migration. Check that the new save operation is callable only by the application’s privileged database role (not browser roles).
+- Preserve the existing production `COOP_CLIENT_INVOICES_OWNER_ID` pin. Set a new, production-only Sensitive `COOP_CHAT_INVOICE_APPROVAL_KEY` (random, 32+ characters) and the independent production-only opt-in `COOP_CHAT_INVOICE_PRODUCTION_ENABLED=1`. Do not copy the production key or project into a preview configuration.
+- Rebuild and verify that signed-out callers are blocked and even a second platform owner cannot open the mode or read/write its API. Existing Stripe and email settings must remain unchanged. The real owner tests the signed-in flow using a clearly labeled sample draft or a legitimate unsent draft.
+- To turn the pilot off, disable the production flag and redeploy (or roll back to the prior production deployment). Existing saved drafts remain available in Client Invoices.
+
+An isolated preview remains optional: point only branch-scoped Supabase variables at a test database, seed fictional data, use a designated test owner with a staging-only signing key, and enable `COOP_CHAT_INVOICE_PILOT_ENABLED=1` for the preview only.

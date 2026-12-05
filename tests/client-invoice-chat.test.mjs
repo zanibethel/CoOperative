@@ -53,3 +53,14 @@ test("pilot fails closed without preview, explicit owner pin, opt-in and key", (
   assert.equal(pilotKey(zac,{...env,COOP_CHAT_INVOICE_APPROVAL_KEY:""}),null);
   assert.equal(pilotKey(zac,{...env,COOP_CHAT_INVOICE_PILOT_ENABLED:"0"}),null);
 });
+
+test("live pilot requires a separate production opt-in and the designated owner", () => {
+  const env = {VERCEL_ENV:"production",COOP_CHAT_INVOICE_PRODUCTION_ENABLED:"1",COOP_CLIENT_INVOICES_OWNER_ID:zac,COOP_CHAT_INVOICE_APPROVAL_KEY:secret};
+  assert.equal(pilotKey(zac,env),secret);
+  assert.equal(pilotKey(other,env),null);
+  assert.equal(pilotKey(zac,{...env,COOP_CHAT_INVOICE_PRODUCTION_ENABLED:"0",COOP_CHAT_INVOICE_PILOT_ENABLED:"1"}),null);
+  assert.equal(pilotKey(zac,{...env,COOP_CLIENT_INVOICES_OWNER_ID:""}),null);
+  assert.equal(pilotKey(zac,{...env,COOP_CHAT_INVOICE_APPROVAL_KEY:""}),null);
+  assert.equal(pilotKey(zac,{...env,VERCEL_ENV:"preview"}),null);
+  assert.equal(pilotKey(zac,{...env,VERCEL_ENV:""}),null);
+});
