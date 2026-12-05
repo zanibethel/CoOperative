@@ -2,7 +2,8 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { authenticatedIdentity } from "@/lib/supabase/auth";
 import { canAccessMainCooperative } from "@/lib/ai/main-cooperative-access";
-import LocalAiChat from "../local-ai/LocalAiChat";
+import ChatWorkspace from "./ChatWorkspace";
+import { pilotKey } from "@/lib/client-invoices/chat-approval";
 
 export default async function ChatPage() {
   const identity = await authenticatedIdentity();
@@ -20,7 +21,7 @@ export default async function ChatPage() {
         </div>
       </nav>
 
-      <LocalAiChat />
+      <ChatWorkspace billingPilot={Boolean(pilotKey(identity.userId))} />
     </main>
   );
 }

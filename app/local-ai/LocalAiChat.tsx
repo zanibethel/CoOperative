@@ -2338,7 +2338,7 @@ async function prepareImage(file: File) {
   return new File([blob], `${baseName}.jpg`, { type: "image/jpeg" });
 }
 
-export default function LocalAiChat() {
+export default function LocalAiChat({onProjectBilling}:{onProjectBilling?:()=>void} = {}) {
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [conversations, setConversations] = useState<ConversationSummary[]>([]);
   const [businesses, setBusinesses] = useState<BusinessSummary[]>([]);
@@ -3711,6 +3711,7 @@ export default function LocalAiChat() {
               </span>
             </div>
             <div className="local-ai-chat-dock-actions">
+              {onProjectBilling && <button type="button" className="secondary-button" onClick={onProjectBilling}>Project billing chat</button>}
               <button
                 className="local-ai-dock-action"
                 type="button"
