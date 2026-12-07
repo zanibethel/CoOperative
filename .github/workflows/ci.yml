@@ -31,7 +31,7 @@ jobs:
         run: node --experimental-strip-types --test tests/client-invoice*.test.mjs
 
       - name: Paid execution guard tests
-        run: node --test tests/paid-execution-guard.test.mjs
+        run: node --experimental-strip-types --test tests/paid-execution-guard.test.mjs tests/openrouter-cost-evidence.test.mjs
 
       - name: Lint
         run: npm run lint
