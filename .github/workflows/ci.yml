@@ -30,6 +30,9 @@ jobs:
       - name: Invoice tests
         run: node --experimental-strip-types --test tests/client-invoice*.test.mjs
 
+      - name: Paid execution guard tests
+        run: node --test tests/paid-execution-guard.test.mjs
+
       - name: Lint
         run: npm run lint
 

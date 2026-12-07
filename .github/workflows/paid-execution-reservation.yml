@@ -1,0 +1,36 @@
+name: Draft paid execution reservation
+on:
+  pull_request:
+    paths:
+      - 'supabase/review/paid_execution_reservations.sql'
+      - 'supabase/migrations/20261002033000_ai_profile_paid_ai_balance.sql'
+      - 'tests/paid-execution-reservation.integration.mjs'
+      - '.github/workflows/paid-execution-reservation.yml'
+permissions:
+  contents: read
+jobs:
+  disposable-database:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    services:
+      postgres:
+        image: postgres:18-alpine
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: coop_ci_only
+          POSTGRES_DB: coop_cost_guard_test
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd 'pg_isready -U postgres -d coop_cost_guard_test'
+          --health-interval 5s --health-timeout 3s --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Run isolated concurrency and settlement tests
+        env:
+          COOP_GUARD_TEST_DATABASE_URL: postgres://postgres:coop_ci_only@127.0.0.1:5432/coop_cost_guard_test
+        run: |
+          npm install --prefix "$RUNNER_TEMP/coop-cost-guard" --no-audit --no-fund --ignore-scripts pg@8.23.0
+          NODE_PATH="$RUNNER_TEMP/coop-cost-guard/node_modules" node --test tests/paid-execution-reservation.integration.mjs
