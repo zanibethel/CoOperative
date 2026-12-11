@@ -178,13 +178,13 @@ Reference: https://cactuscompute.com/blog/whistle
 
 ## 3. Hard AI budget caps with graceful fallback
 
-**Current intelligence review:** 2026-12-05 — Recommend / verification pending. Dec 5 scan 58df9912-02c4-48d5-8b4b-cf6f2dffaa14: 17 of 24 updated routes changed pricing metadata; not invoice evidence. Verify native quotes, atomic reservation, margin, bounded retries and reconciliation.
+**Current intelligence review:** 2026-12-11 — Recommend / draft PR #193 incomplete. Dec 11 scan: 27 pricing-field updates among 31 changed routes; registry metadata is not a live quote. PR #193 remains open, draft, unmerged and reports no paid-path wiring, authoritative pricing adapter or atomic reservation. Verify bounded retries, margin and invoice reconciliation before release.
 
 **Current review (2026-12-03):** Dec 3 scan: 677 routes, 6 new, 32 updated, 4 missing; 18 existing routes with pricing-field changes (58 update events Dec 1–3). Native quote refresh, atomic maximum-cost reservation, task-wide retry caps, margin and reconciliation remain recommended; verify production implementation. Scan ccac1245-121c-4bd0-badd-19b5c733a8ff.
 
 **Status:** Recommend / draft PR #193 incomplete  
 **Added:** 2026-10-05  
-**Last reviewed:** 2026-12-05  
+**Last reviewed:** 2026-12-11  
 **Source:** industry discussion / current CoOperative cost-control direction
 
 ### Finding
@@ -391,13 +391,13 @@ Reference: https://developers.googleblog.com/en/introducing-embeddinggemma-2/
 
 ## 8. Provider-model registry volatility and benchmark quality
 
-**Current intelligence review:** 2026-12-05 — Evaluate. Dec 5 scan: 683 discovered, 6 new, 24 updated, 3 missing. New Qwen4-35B-A3B, Tinsel Alpha, three Claude Mythos variants and GPT-5.6 Cyber; missing Magnum v4, Remm Slerp and Weaver. Verify provider availability, access, licensing and capped task benchmarks; no promotion.
+**Current intelligence review:** 2026-12-11 — Evaluate. Dec 11 scan 5e1152ca-3114-40c3-b0bc-bb798b698574: 687 discovered, 0 new, 31 changed, 2 missing (OpenRouter ternary-bonsai-2-27b and tencent/hy3); 27 pricing-field updates including Ergo, DeepSeek and media routes. Verify provider-native availability and cost per successful task; no promotion.
 
 **Current review (2026-12-03):** Dec 3: new Flint 1.1 free and floating alias; four DeepSeek/GLM TEE routes. Missing Flint 1.0 free, Step 5 preview, Solar Mini4 and Kimi K2 0905. TEE label is not attestation; verify provider isolation, retention, model identity and cost before benchmarking. OpenAI/AWS Dec 2 cyber-model partnership is a candidate for authorized defensive evaluation only (https://openai.com/index/openai-aws-reinvent-2026/). No promotion.
 
 **Status:** Evaluate model routes / monitor provider availability  
 **Added:** 2026-10-23  
-**Last reviewed:** 2026-12-05
+**Last reviewed:** 2026-12-11
 
 **Evidence:** Oct 23 registry scan completed: 668 discovered routes, one new and 16 changed; `minimax/minimax-m3.1-flash:free` was marked missing/not execution-ready, while several routes changed pricing. The hard-budget entry covers financial enforcement.
 
@@ -429,13 +429,13 @@ Reference: https://developers.googleblog.com/en/introducing-embeddinggemma-2/
 
 ## 9. Unison effective availability versus registered state
 
-**Current intelligence review:** 2026-12-05 — Evaluate / availability unverified. Six registrations, latest heartbeat Oct 15 05:42 UTC. Qwen4 35B MoE reported in TLDR AI Dec 4; total weight memory matters despite sparse activation. Verify worker health and hardware fit before evaluation.
+**Current intelligence review:** 2026-12-11 — Recommend operational audit. Dec 11 read-only inventory confirms six registrations marked online, newest heartbeat Oct 15 05:42 UTC. Effective availability remains unverified. Test heartbeat expiry and isolated task recovery before local routing.
 
 **Current review (2026-12-03):** Dec 3 DB: six registrations, newest heartbeat Oct 15 05:42 UTC (49 days). Verify heartbeat and task claims before local routing; operational audit remains recommended.
 
 **Status:** Recommend operational audit  
 **Added:** 2026-10-23  
-**Last reviewed:** 2026-12-05
+**Last reviewed:** 2026-12-11
 
 **Evidence:** Six stored node registrations all report `online`, but last heartbeats are Mac Oct 15, Galaxy Oct 12 or earlier, and CARROT Oct 3. Multiple Galaxy rows may be historical registrations.
 
@@ -455,11 +455,11 @@ Reference: https://developers.googleblog.com/en/introducing-embeddinggemma-2/
 
 ## 10. AI supply-chain and runtime patch verification
 
-**Current intelligence review:** 2026-12-05 — Evaluate / read-only exposure audit. AWS MadPot Dec 3 reports roughly 800% growth in AI vulnerability exploit attempts Q1–Q3, including MCP instruction poisoning. Inventory exposed gateways, worker endpoints and tool permissions; evaluate synthetic canary credentials in isolated tests, not real secrets. No evidence of project compromise. Source: https://www.aboutamazon.com/news/aws/aws-madpot-ai-threat-intelligence
+**Current intelligence review:** 2026-12-11 — Evaluate. Google Dec 9 confirms specialized agents with separate identities and scoped knowledge; Anthropic Dec 10 confirms proactive agent general availability. Competitive evidence for independent identity, least privilege and execution receipts, not proof of current implementation. https://blog.google/company-news/inside-google/message-ceo/gemini-agent-expansion/ ; https://claude.com/changelog . No permission changes.
 
 **Status:** Evaluate / read-only exposure audit  
 **Added:** 2026-10-23  
-**Last reviewed:** 2026-12-05
+**Last reviewed:** 2026-12-11
 
 **Evidence:** LiteLLM 1.107.0 PyPI/Docker artifacts were malicious on Oct 21; Node.js released Oct 21 security patches for supported lines. No confirmed compromise of CoOperative was established.
 
