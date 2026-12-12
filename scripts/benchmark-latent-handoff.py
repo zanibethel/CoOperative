@@ -49,13 +49,23 @@ def cache_copy(cache):
 def run(model, tokenizer, prefix, suffix, mode, inner_steps, max_new_tokens):
     start = perf_counter()
     transferred_bytes = 0
+    phases = {}
+    tick = start
+
+    def mark(name):
+        nonlocal tick
+        now = perf_counter()
+        phases[name] = round((now - tick) * 1000, 3)
+        tick = now
     prefix_positions = prefix.shape[1]
     latent_steps = 0
     if mode == "direct":
         out = model(input_ids=torch.cat((prefix, suffix), dim=1),
                     use_cache=True, logits_to_keep=1)
+        mark("direct_prefill")
     else:
         sender = model.model(input_ids=prefix, use_cache=True)
+        mark("sender_prefill")
         if mode == "latent":
             # Qwen2.5-0.5B ties its input and output embeddings. Use the paper's
             # tied-weight simplification: identity direction with norm alignment.
@@ -68,14 +78,17 @@ def run(model, tokenizer, prefix, suffix, mode, inner_steps, max_new_tokens):
                 sender = model.model(inputs_embeds=vector.to(reference_dtype(model)),
                                      past_key_values=sender.past_key_values, use_cache=True)
                 latent_steps += 1
+            mark("latent_feedback")
         if sender.past_key_values.get_seq_length() != prefix_positions + latent_steps:
             raise RuntimeError("Sender cache does not contain the expected latent positions")
         received, transferred_bytes = cache_copy(sender.past_key_values)
         del sender
         if received.get_seq_length() != prefix_positions + latent_steps:
             raise RuntimeError("Receiver cache length did not survive the handoff")
+        mark("cache_copy")
         out = model(input_ids=suffix, past_key_values=received,
                     use_cache=True, logits_to_keep=1)
+        mark("receiver_prefill")
 
     first_logits = out.logits[0, -1].float()
     generated = []
@@ -90,7 +103,8 @@ def run(model, tokenizer, prefix, suffix, mode, inner_steps, max_new_tokens):
         if index + 1 < max_new_tokens:
             out = model(input_ids=token, past_key_values=out.past_key_values,
                         use_cache=True, logits_to_keep=1)
-    elapsed_ms = round((perf_counter() - start) * 1000)
+    mark("final_decode")
+    elapsed_ms = round((tick - start) * 1000, 3)
     return {
         "mode": mode,
         "input_tokens": prefix_positions + suffix.shape[1],
@@ -100,6 +114,7 @@ def run(model, tokenizer, prefix, suffix, mode, inner_steps, max_new_tokens):
         "sender_cache_positions": prefix_positions + latent_steps if mode != "direct" else 0,
         "transferred_tensor_bytes": transferred_bytes,
         "elapsed_ms": elapsed_ms,
+        "phases_ms": phases,
         "hit_output_cap": len(generated) == max_new_tokens,
         "answer": tokenizer.decode(generated, skip_special_tokens=True),
     }, first_logits
@@ -114,11 +129,24 @@ def main():
     parser.add_argument("model_dir", type=Path, help="Local Qwen2.5-0.5B-Instruct snapshot")
     parser.add_argument("--threads", type=int, default=4)
     parser.add_argument("--inner-steps", type=int, default=8)
+    parser.add_argument("--sweep", help="Comma-separated latent step counts; 0 means cache-only")
+    parser.add_argument("--repeats", type=int, default=1)
     parser.add_argument("--max-output", type=int, default=68)
     parser.add_argument("--dtype", choices=("bfloat16", "float32"), default="bfloat16")
     args = parser.parse_args()
-    if not args.model_dir.is_dir() or min(args.threads, args.inner_steps, args.max_output) < 1:
+    if not args.model_dir.is_dir() or min(args.threads, args.inner_steps, args.max_output, args.repeats) < 1:
         parser.error("Use a local model directory and positive thread and token counts.")
+    if args.sweep is None:
+        runs = tuple((mode, args.inner_steps if mode == "latent" else 0) for mode in MODES)
+    else:
+        try:
+            counts = tuple(int(part) for part in args.sweep.split(","))
+        except ValueError:
+            parser.error("--sweep requires comma-separated integers such as 0,1,2,4")
+        if len(set(counts)) != len(counts) or 0 not in counts or min(counts) < 0:
+            parser.error("--sweep must contain zero and use unique nonnegative counts")
+        runs = (("direct", 0),) + tuple(
+            ("cache_only" if step == 0 else "latent", step) for step in counts)
     torch.set_num_threads(args.threads)
     torch.set_num_interop_threads(1)
     tokenizer = AutoTokenizer.from_pretrained(args.model_dir, local_files_only=True)
@@ -138,19 +166,24 @@ def main():
     suffix = ids(TASK + "<|im_end|>\n<|im_start|>assistant\n")
     with torch.inference_mode():
         model(input_ids=ids("Warm up the CPU runtime."), use_cache=False, logits_to_keep=1)
-    for index, (case, evidence) in enumerate(CASES):
-        prefix = ids("<|im_start|>system\nYou are an evidence reviewer. Keep findings factual."
-                     "<|im_end|>\n<|im_start|>user\nEvidence: " + evidence + "\n\n")
-        outputs, logits = {}, {}
-        for mode in MODES[index:] + MODES[:index]:
-            outputs[mode], logits[mode] = run(
-                model, tokenizer, prefix, suffix, mode, args.inner_steps, args.max_output)
-        for mode in MODES:
-            gap = (logits[mode] - logits["cache_only"]).abs().max().item()
-            print(json.dumps({
-                "case": case, **outputs[mode],
-                "first_token_max_logit_delta_vs_cache_only": round(gap, 6),
-            }), flush=True)
+    for repeat in range(args.repeats):
+        for index, (case, evidence) in enumerate(CASES):
+            prefix = ids("<|im_start|>system\nYou are an evidence reviewer. Keep findings factual."
+                         "<|im_end|>\n<|im_start|>user\nEvidence: " + evidence + "\n\n")
+            outputs, logits = {}, {}
+            shift = (index + repeat) % len(runs)
+            order = runs[shift:] + runs[:shift]
+            if repeat % 2:
+                order = order[::-1]
+            for mode, steps in order:
+                outputs[(mode, steps)], logits[(mode, steps)] = run(
+                    model, tokenizer, prefix, suffix, mode, steps, args.max_output)
+            for mode, steps in runs:
+                gap = (logits[(mode, steps)] - logits[("cache_only", 0)]).abs().max().item()
+                print(json.dumps({
+                    "case": case, "repeat": repeat + 1, **outputs[(mode, steps)],
+                    "first_token_max_logit_delta_vs_cache_only": round(gap, 6),
+                }), flush=True)
 
 
 if __name__ == "__main__":

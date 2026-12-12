@@ -62,3 +62,47 @@ single model reading the original evidence directly for bounded cases.
 
 Safetensors SHA-256:
 `fdf756fa7fcbe7404d5c60e26bff1a0c8b8aa1f72ced49e7dd0210fe288fb7fe`.
+
+## Follow-up: shorter latent paths
+
+```sh
+HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 python scripts/benchmark-latent-handoff.py /path/to/local/qwen-checkpoint --sweep 0,1,2,4 --repeats 2
+```
+
+The same model, CPU settings, source, and final-answer prompt are used in
+each arm. Zero means cache-only, not the separate direct-reading control.
+There are two repeats per case per arm, rotating the arm order by case and
+reversing it on the second repeat. The JSONL records direct prefill or
+sender prefill, latent feedback, cache copy, receiver prefill, and final
+decoding separately. The measurements do not include model loading or a
+network hop.
+
+Score a case as complete only if the answer preserves the original finding,
+the name and result of the check, and what remains untested, without adding
+a conflicting fact or action. Count a fixture only when both repeats pass.
+Whether a setting is faster is secondary to whether it keeps the evidence.
+
+### Sweep result: one step is the only variant worth another test
+
+| Path | Complete evidence, both repeats | Final text tokens, 6 runs | Median local time | Total local time |
+| --- | ---: | ---: | ---: | ---: |
+| Direct | 2/3 | 166 | 1.94 s | 12.66 s |
+| 0 steps (cache-only) | 2/3 | 166 | 2.03 s | 13.00 s |
+| 1 latent step | 3/3 | 166 | 2.04 s | 12.43 s |
+| 2 latent steps | 2/3 | 246 | 2.56 s | 17.94 s |
+| 4 latent steps | 2/3 | 218 | 2.80 s | 17.45 s |
+
+The two-step invoice answer contained all required facts before it repeated
+itself and hit the generation cap in both repeats; the content score above
+does not make a truncated reply acceptable. Two and four steps both lost that
+the product visible in search was archived. One step kept all facts in both
+repeats and corrected the direct model's screen-reader omission. It was about
+2% faster on total time but about 5% slower on median time. These six timings
+per arm do not establish a speed advantage.
+
+One step took roughly 48 ms per run in feedback. Its final decoding took
+9.73 of the 12.43 seconds across its six runs, about 78%. Copying the cache
+locally was negligible here; this does not measure sending it over a network.
+Keep direct as the default. If running a larger trial, compare direct versus
+one step on a broader fixture set; leave the two- and four-step settings out
+unless a new quality result justifies them. No production changes were made.
