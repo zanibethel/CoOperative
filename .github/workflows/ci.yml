@@ -30,6 +30,9 @@ jobs:
       - name: Invoice tests
         run: node --experimental-strip-types --test tests/client-invoice*.test.mjs
 
+      - name: Workflow model handoff tests
+        run: node --experimental-strip-types --test tests/workflow-text-handoff.test.mjs
+
       - name: Lint
         run: npm run lint
 
