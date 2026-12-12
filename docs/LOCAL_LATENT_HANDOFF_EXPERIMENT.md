@@ -106,3 +106,42 @@ locally was negligible here; this does not measure sending it over a network.
 Keep direct as the default. If running a larger trial, compare direct versus
 one step on a broader fixture set; leave the two- and four-step settings out
 unless a new quality result justifies them. No production changes were made.
+
+## Follow-up: shorter final answers
+
+```sh
+HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 python scripts/benchmark-latent-handoff.py /path/to/local/qwen-checkpoint --brief-prompt-test --repeats 2
+```
+
+The checkpoint and decoder settings are unchanged. The experiment crosses
+direct reading and one latent step with the original three-line instructions
+and an instruction for three short phrases with no labels or repetition.
+Neither arm gets a lower token limit. Alongside the three original fixtures,
+three new cases test a failed shipping check, a duplicate receipt discount,
+and the wrong theme on a preview link. Check final outputs manually for the
+specific finding, the named check and its true result, and the exact unresolved
+item, with no invented facts or actions. A case counts only if both repeats
+pass. Model load and operational overhead are excluded from timing.
+
+| Path and final instructions | Evidence preserved in both repeats | Generated tokens (12 trials) | Median time | Total time |
+| --- | ---: | ---: | ---: | ---: |
+| Direct, standard | 3/6 | 340 | 2.62 s | 31.83 s |
+| Direct, brief | 5/6 | 344 | 2.54 s | 30.37 s |
+| One latent step, standard | 5/6 | 366 | 2.67 s | 34.80 s |
+| One latent step, brief | 3/6 | 418 | 2.34 s | 37.85 s |
+
+The score is for facts as read by a person, not compliance with the exact
+delimiters. The brief direct answer sometimes used labels or reordered the
+phrases. The brief latent answer reversed the passing totals check, omitted
+that the visible product was archived, and twice hit the output cap on the
+preview-link case. The standard latent answer also failed that case by
+contradicting the source's check and uncertainty. The direct brief result
+looks better on factual retention in this small sample, but none of the
+brief prompts reduced output tokens. The median alone conceals the two
+long, truncated latent-brief answers.
+
+Do not change production on this evidence. For routine responses whose
+finding, named check result, and unknown are already verified application
+fields, test rendering those fields directly instead of using a generation
+call. For work that needs judgment, keep the readable evidence and benchmark
+on the intended model and larger examples before choosing a route.

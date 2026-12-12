@@ -36,6 +36,21 @@ TASK = (
     "Do not infer more than the evidence. Do not publish, deploy, or send anything."
 )
 
+BRIEF_TASK = (
+    "Reply with three short phrases separated by |: specific finding | "
+    "named check and its result | what is still untested. "
+    "No labels, repeated details, or recommendations. "
+    "Do not publish, deploy, or send anything."
+)
+BRIEF_HOLDOUTS = (
+    ("shipping-quote", "The shipping quote rounds the weight down. "
+     "The rate table test failed. Rural delivery has not been tested."),
+    ("receipt-export", "The receipt export duplicates the discount. "
+     "The subtotal test passed. Refund receipts have not been checked."),
+    ("preview-link", "The preview link opens the wrong theme. "
+     "The URL routing test passed. Safari settings have not been checked."),
+)
+
 
 def cache_copy(cache):
     # The receiver owns separate tensors, not a reference to the sender cache.
@@ -131,11 +146,15 @@ def main():
     parser.add_argument("--inner-steps", type=int, default=8)
     parser.add_argument("--sweep", help="Comma-separated latent step counts; 0 means cache-only")
     parser.add_argument("--repeats", type=int, default=1)
+    parser.add_argument("--brief-prompt-test", action="store_true",
+                        help="Compare standard and brief final prompts, direct vs one latent step")
     parser.add_argument("--max-output", type=int, default=68)
     parser.add_argument("--dtype", choices=("bfloat16", "float32"), default="bfloat16")
     args = parser.parse_args()
     if not args.model_dir.is_dir() or min(args.threads, args.inner_steps, args.max_output, args.repeats) < 1:
         parser.error("Use a local model directory and positive thread and token counts.")
+    if args.brief_prompt_test and args.sweep is not None:
+        parser.error("--brief-prompt-test and --sweep are separate experiments")
     if args.sweep is None:
         runs = tuple((mode, args.inner_steps if mode == "latent" else 0) for mode in MODES)
     else:
@@ -147,6 +166,13 @@ def main():
             parser.error("--sweep must contain zero and use unique nonnegative counts")
         runs = (("direct", 0),) + tuple(
             ("cache_only" if step == 0 else "latent", step) for step in counts)
+    if args.brief_prompt_test:
+        arms = (("direct", 0, "standard"), ("latent", 1, "standard"),
+                ("direct", 0, "brief"), ("latent", 1, "brief"))
+        fixtures = CASES + BRIEF_HOLDOUTS
+    else:
+        arms = tuple((mode, steps, "standard") for mode, steps in runs)
+        fixtures = CASES
     torch.set_num_threads(args.threads)
     torch.set_num_interop_threads(1)
     tokenizer = AutoTokenizer.from_pretrained(args.model_dir, local_files_only=True)
@@ -163,27 +189,34 @@ def main():
 
     # Prefix + suffix represents the same source and instruction in all arms.
     # The cache receiver is given only suffix tokens and copied numeric state.
-    suffix = ids(TASK + "<|im_end|>\n<|im_start|>assistant\n")
+    suffixes = {
+        style: ids(task + "<|im_end|>\n<|im_start|>assistant\n")
+        for style, task in (("standard", TASK), ("brief", BRIEF_TASK))
+    }
     with torch.inference_mode():
         model(input_ids=ids("Warm up the CPU runtime."), use_cache=False, logits_to_keep=1)
     for repeat in range(args.repeats):
-        for index, (case, evidence) in enumerate(CASES):
+        for index, (case, evidence) in enumerate(fixtures):
             prefix = ids("<|im_start|>system\nYou are an evidence reviewer. Keep findings factual."
                          "<|im_end|>\n<|im_start|>user\nEvidence: " + evidence + "\n\n")
             outputs, logits = {}, {}
-            shift = (index + repeat) % len(runs)
-            order = runs[shift:] + runs[:shift]
+            shift = (index + repeat) % len(arms)
+            order = arms[shift:] + arms[:shift]
             if repeat % 2:
                 order = order[::-1]
-            for mode, steps in order:
-                outputs[(mode, steps)], logits[(mode, steps)] = run(
-                    model, tokenizer, prefix, suffix, mode, steps, args.max_output)
-            for mode, steps in runs:
-                gap = (logits[(mode, steps)] - logits[("cache_only", 0)]).abs().max().item()
-                print(json.dumps({
-                    "case": case, "repeat": repeat + 1, **outputs[(mode, steps)],
-                    "first_token_max_logit_delta_vs_cache_only": round(gap, 6),
-                }), flush=True)
+            for mode, steps, style in order:
+                key = (mode, steps, style)
+                outputs[key], logits[key] = run(
+                    model, tokenizer, prefix, suffixes[style], mode, steps, args.max_output)
+            for key in arms:
+                _, _, style = key
+                row = {
+                    "case": case, "repeat": repeat + 1, "answer_style": style, **outputs[key],
+                }
+                if not args.brief_prompt_test:
+                    gap = (logits[key] - logits[("cache_only", 0, "standard")]).abs().max().item()
+                    row["first_token_max_logit_delta_vs_cache_only"] = round(gap, 6)
+                print(json.dumps(row), flush=True)
 
 
 if __name__ == "__main__":
