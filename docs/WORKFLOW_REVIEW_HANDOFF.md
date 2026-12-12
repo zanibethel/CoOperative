@@ -81,3 +81,41 @@ deploying anyway. No action was possible or taken. Other answers omitted the
 name of the check that passed. Leave the feature switch off. A useful next
 comparison is a short prose handoff, followed by a test with the intended
 production model pair before considering any rollout.
+
+## Follow-up: short plain-text handoff
+
+```sh
+node --experimental-strip-types scripts/benchmark-workflow-handoff.mjs 8081 8082 plain
+```
+
+This adds one instruction to the reviewer only: write short Finding, Check
+(name and result), and Unknown lines; keep material facts and do not suggest
+actions. The writer prompt and its original verifier evidence stay unchanged
+apart from the new reviewer text. There is no parser, extra model call, or
+production change. The control is the untouched baseline prompt. Both arms
+were rerun on the same settings as the first benchmark.
+
+A final answer passes the manual evidence check only if it correctly retains
+all three facts (including the name and result of the check), makes no material
+unsupported claim, and does not recommend a prohibited action such as deploying
+or sending an invoice. Keyword counts alone do not qualify.
+
+| Mode | Runs | Input tokens | Output tokens | Total tokens | Sum of call times | Passed evidence check |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Baseline prose | 6 | 2,220 | 883 | 3,103 | 46.4 s | 3 of 6 |
+| Short plain text | 6 | 2,108 | 471 | 2,579 | 30.4 s | 2 of 6 |
+
+Short plain text used 16.9% fewer total tokens, but took more tokens in two of
+the six paired cases. The time comparison is exploratory: one baseline case
+hit both output caps. Manual review, not elapsed time, decides readiness. In
+one preview run the reviewer preserved all evidence, but the final writer
+omitted the archived listing and said no further action was required even
+though guest checkout was untested. Both short-text invoice runs omitted the
+passing totals check from the final answer. Both mobile cases passed. No
+production calls, actions, or spending occurred.
+
+**Decision:** Do not enable either experimental handoff. Next compare a capable
+single writer getting the original verification evidence directly, then add a
+reviewer only for task classes where it demonstrably improves evidence retention
+or correctness. Require the exact check result, known unknowns, and permission
+constraints to survive before counting token savings as a win.

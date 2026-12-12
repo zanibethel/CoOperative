@@ -56,7 +56,8 @@ async function complete(endpoint, messages, maxTokens) {
   };
 }
 
-async function trial(fixture, reviewer, writer, enabled) {
+async function trial(fixture, reviewer, writer, mode) {
+  const enabled = mode === "compact";
   const evidence = {
     node_key: "verifier", role: "verifier", result: { text: fixture.evidence },
   };
@@ -68,6 +69,10 @@ async function trial(fixture, reviewer, writer, enabled) {
     },
     dependencies: [evidence],
   });
+  if (mode === "plain") {
+    reviewInput.messages[0].content +=
+      " Write three short lines: Finding, Check (name and result), Unknown. Keep material facts, and do not suggest actions.";
+  }
   const review = await complete(reviewer, reviewInput.messages, 180);
   const finalInput = buildWorkflowInferenceMessages({
     enabled, objective: fixture.objective,
@@ -82,7 +87,7 @@ async function trial(fixture, reviewer, writer, enabled) {
   });
   const final = await complete(writer, finalInput.messages, 140);
   return {
-    case: fixture.id, mode: enabled ? "compact" : "baseline", review, final,
+    case: fixture.id, mode, review, final,
     handoff: finalInput.handoff,
     tokens: review.inputTokens + review.outputTokens + final.inputTokens + final.outputTokens,
     ms: review.ms + final.ms,
@@ -95,13 +100,20 @@ const first = localEndpoint(process.argv[2]);
 const second = localEndpoint(process.argv[3]);
 if (first === second) throw new Error("Use two distinct local model servers.");
 
+const variant = process.argv[4] ?? "compact";
+if (!["compact", "plain"].includes(variant) || process.argv.length > 5) {
+  throw new Error("The optional benchmark variant must be compact or plain.");
+}
+
 const pairs = [[first, second], [second, first]];
 for (const [pairIndex, [reviewer, writer]] of pairs.entries()) {
   for (const [caseIndex, fixture] of cases.entries()) {
     // Alternate mode order to reduce simple warm-up/order bias.
-    const order = (caseIndex + pairIndex) % 2 === 0 ? [false, true] : [true, false];
-    for (const enabled of order) {
-      console.log(JSON.stringify(await trial(fixture, reviewer, writer, enabled)));
+    const order = (caseIndex + pairIndex) % 2 === 0
+      ? ["baseline", variant]
+      : [variant, "baseline"];
+    for (const mode of order) {
+      console.log(JSON.stringify(await trial(fixture, reviewer, writer, mode)));
     }
   }
 }
